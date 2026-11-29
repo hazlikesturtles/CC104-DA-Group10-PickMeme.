@@ -105,6 +105,16 @@ function pick(card) {
     // Pair found: cards stay revealed
     [first, second].forEach((c) => { c.classList.remove("flipped"); c.classList.add("matched"); });
     found++;
+
+       //Play the sound of matched meme.
+      const memeIndex = gameMemes.indexOf(first.dataset.meme);
+
+  if (memeIndex !== -1) {
+      const memeSound = new Audio(MEME_SOUNDS[memeIndex]);
+      memeSound.play().catch(error => {
+        console.log("Sound could not play:", error);
+      });
+  }
     first = null; locked = false;
     updateHud();
    // CHANGED: Check pairs based on selected difficulty
