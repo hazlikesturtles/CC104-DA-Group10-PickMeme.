@@ -46,31 +46,42 @@ html::before, body::before, body::after {
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 @media (max-width: 600px) { html::before, body::before, body::after { display: none; } }
 
-main { width: min(480px, 100%); }
+main {
+    width: min(600px, calc(100vw - 48px));
+}
 header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-family: var(--head); font-weight: 400; font-size: 1.15rem; }
 header span { background: #fff; border: 2.5px solid var(--ink); border-radius: var(--wobble); padding: 0 12px; box-shadow: 2px 3px 0 var(--ink); filter: url(#rough); }
 #level { background: var(--orange); transform: rotate(-2deg); }
 #pairs { transform: rotate(1.5deg); }
 #tries { transform: rotate(-1deg); }
 #time  { background: var(--blue); color: #fff; transform: rotate(2deg); font-variant-numeric: tabular-nums; }
-#bar { height: 16px; border: 3px solid var(--ink); border-radius: var(--wobble); background: #fff; overflow: hidden; margin-bottom: 18px; filter: url(#rough); }
+#bar {
+    height: 12px;
+    border: 3px solid var(--ink);
+    border-radius: var(--wobble);
+    background: #fff;
+    overflow: hidden;
+    margin-bottom: 10px;
+    filter: url(#rough);
+}
 #bar-fill { height: 100%; width: 100%; background: var(--blue); transition: width 1s linear; }
 #bar-fill.low { background: var(--red); }
 
-#board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px; border: 3px dashed var(--ink); border-radius: var(--wobble); }
-/* Easy: 3 columns */
-#board.easy {
-    grid-template-columns: repeat(3, 1fr);
+/* Responsive card board */
+#board {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+    border: 3px dashed var(--ink);
+    border-radius: var(--wobble);
 }
 
-/* Normal: 4 columns */
-#board.normal {
-    grid-template-columns: repeat(4, 1fr);
-}
-
-/* Hard: 5 columns */
+/* Six columns for every difficulty */
+#board.easy,
+#board.normal,
 #board.hard {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .card { aspect-ratio: 374 / 550; perspective: 600px; border: 0; background: none; padding: 0; cursor: pointer; }
 .card:nth-child(4n+1) { rotate: -2.5deg; }
@@ -91,7 +102,12 @@ header span { background: #fff; border: 2.5px solid var(--ink); border-radius: v
 .card.matched .front { background: #D6E2FF; box-shadow: 3px 4px 0 var(--blue); }
 .card.matched .front::after { content: ""; position: absolute; top: -8px; right: -6px; width: 30px; height: 30px; background: var(--d-check) center / contain no-repeat; }
 .card.matched { cursor: default; }
-#restart { display: block; margin: 26px auto 0; font-size: 1.2rem; }
+#restart {
+    display: block;
+    margin: 12px auto 0;
+    font-size: 1.2rem;
+    padding: 7px 16px;
+}
 body::before { top: 14px; left: 14px; width: 80px; height: 80px; background-image: var(--d-burst); transform: rotate(-12deg); }
 body::after  { right: 16px; bottom: 20px; width: 90px; height: 90px; background-image: var(--d-spiral); }
 html::before { right: 20px; top: 20px; width: 70px; height: 70px; background-image: var(--d-bolt); transform: rotate(12deg); }
@@ -100,3 +116,77 @@ html::before { right: 20px; top: 20px; width: 70px; height: 70px; background-ima
 /* Meme images: show the whole picture inside the card */
 .front { overflow: hidden; padding: 6px; }
 .front img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; pointer-events: none; }
+
+/* ===== RESPONSIVE GAME SCREEN ===== */
+
+:root {
+    --card-width: min(
+        96px,
+        calc((100dvh - 170px) * 0.14),
+        calc((100vw - 80px) / 6)
+    );
+}
+
+/* Keep the game on one screen */
+body {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 12px;
+}
+
+/* Center the game */
+main {
+    width: max-content;
+    max-width: calc(100vw - 24px);
+}
+
+/* Top information */
+header {
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+#bar {
+    height: 12px;
+    margin-bottom: 12px;
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(6, var(--card-width));
+    justify-content: center;
+    gap: 5px;
+    padding: 6px;
+}
+
+#board.easy,
+#board.normal,
+#board.hard {
+    grid-template-columns: repeat(6, var(--card-width));
+}
+
+/* Preserve original portrait card shape */
+.card {
+    width: var(--card-width);
+    aspect-ratio: 374 / 550;
+}
+
+/* Restart button */
+#restart {
+    margin: 12px auto 0;
+}
+
+/* ===== BIGGER CARDS FOR EASY MODE ONLY ===== */
+
+#board.easy {
+    --card-width: min(
+        130px,
+        calc((100dvh - 190px) * 0.21),
+        calc((100vw - 100px) / 6)
+    );
+
+    grid-template-columns: repeat(6, var(--card-width));
+    gap: 7px;
+}
