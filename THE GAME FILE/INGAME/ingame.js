@@ -74,9 +74,109 @@ function shuffle(arr) {
   return arr;
 }
 
+
+// ===== INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) =====
+const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };   // how long cards stay face up (edit freely)
+const COUNTDOWN_SRC = "../../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/321_GO!.mp3";
+// When each call is heard in the audio file (seconds): "3", "2", "1", "GO!"
+const CUES = [
+  { t: 0.50, img: "../../Assets/number_3_transparent.png", alt: "3" },
+  { t: 1.55, img: "../../Assets/number_2_transparent.png", alt: "2" },
+  { t: 2.45, img: "../../Assets/number_1_transparent.png", alt: "1" },
+  { t: 3.45, img: "../../Assets/GO__transparent.png",      alt: "GO!" }
+];
+const COUNTDOWN_END = 4.55;   // seconds into the audio when the voice is done -> game starts
+
+const countdownEl = document.getElementById("countdown");
+const cdImg = document.getElementById("cd-img");
+const bannerEl = document.getElementById("banner");
+const countdownAudio = new Audio(COUNTDOWN_SRC);
+countdownAudio.preload = "auto";
+CUES.forEach((c) => { new Image().src = c.img; });   // preload the pictures
+
+let runId = 0;        // changes on every (re)start so an old intro can't continue
+let introTimer = null;
+let introRaf = null;
+
+function stopIntro() {
+  clearTimeout(introTimer);
+  cancelAnimationFrame(introRaf);
+  countdownAudio.pause();
+  countdownEl.hidden = true;
+  bannerEl.hidden = true;
+}
+
+function showCue(cue) {
+  cdImg.src = cue.img;
+  cdImg.alt = cue.alt;
+  cdImg.classList.remove("pop");
+  void cdImg.offsetWidth;          // restart the pop animation
+  cdImg.classList.add("pop");
+  countdownEl.hidden = false;
+}
+
+// Show cue pictures exactly when the voice says them (uses the audio's own clock)
+function playCountdown(myRun, onDone) {
+  let shown = -1;
+  let clock = () => countdownAudio.currentTime;
+  let fallbackStart = 0;
+
+  function loop() {
+    if (myRun !== runId) return;
+    const t = clock();
+    while (shown + 1 < CUES.length && t >= CUES[shown + 1].t) { shown++; showCue(CUES[shown]); }
+    if (t >= COUNTDOWN_END) { countdownAudio.pause(); countdownEl.hidden = true; onDone(); return; }
+    introRaf = requestAnimationFrame(loop);
+  }
+
+  countdownAudio.currentTime = 0;
+  countdownAudio.play().then(() => {
+    if (myRun === runId) loop();
+  }).catch((err) => {
+    // Browser blocked the sound: still run the visual countdown on a normal timer
+    console.log("Countdown sound could not play:", err);
+    fallbackStart = performance.now();
+    clock = () => (performance.now() - fallbackStart) / 1000;
+    loop();
+  });
+}
+
+function runIntro(myRun) {
+  const cards = [...board.children];
+  locked = true;
+  bannerEl.textContent = "Memorize!";
+  bannerEl.hidden = false;
+  // 1) reveal every card
+  requestAnimationFrame(() => cards.forEach((c) => c.classList.add("flipped")));
+  introTimer = setTimeout(() => {
+    if (myRun !== runId) return;
+    // 2) flip them back to the card back
+    cards.forEach((c) => c.classList.remove("flipped"));
+    bannerEl.hidden = true;
+    // 3) wait for the flip to finish, then 3-2-1-GO with sound
+    introTimer = setTimeout(() => {
+      if (myRun !== runId) return;
+      playCountdown(myRun, () => { if (myRun === runId) beginPlay(); });
+    }, 600);
+  }, REVEAL_SECONDS[diff] * 1000);
+}
+
+// The real game starts here: cards become clickable and the timer runs
+function beginPlay() {
+  locked = false;
+  tick = setInterval(() => {
+    if (ended) return;
+    remaining--;
+    updateHud();
+    if (remaining <= 0) finish("lose");   // timer runs out
+  }, 1000);
+}
+
 // Build a fresh, reshuffled, face-down board and reset everything
 function startGame() {
   clearInterval(tick);
+  stopIntro();
+  const myRun = ++runId;
   first = null; locked = false; found = 0; attempts = 0; remaining = total; ended = false;
   board.innerHTML = "";
 
@@ -97,12 +197,7 @@ board.className = diff;
   });
 
   updateHud();
-  tick = setInterval(() => {
-    if (ended) return;
-    remaining--;
-    updateHud();
-    if (remaining <= 0) finish("lose");   // timer runs out
-  }, 1000);
+  runIntro(myRun);   // reveal -> flip back -> 3,2,1,GO -> beginPlay()
 }
 
 // Player selects a card / second card
@@ -134,10 +229,11 @@ if (found === gameMemes.length) finish("win");
   } else {
     // No match: hide both after a short delay
     updateHud();
+    const a = first, b = second, r = runId;
     setTimeout(() => {
-      first.classList.remove("flipped");
-      second.classList.remove("flipped");
-      first = null; locked = false;
+      a.classList.remove("flipped");
+      b.classList.remove("flipped");
+      if (r === runId) { first = null; locked = false; }
     }, 800);
   }
 }
