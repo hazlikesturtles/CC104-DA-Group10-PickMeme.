@@ -1,5 +1,6 @@
 // 6 values x 2 = 12 cards (4 x 3 grid). dito niyo i rereplace yung mga emojis into memes
-
+// e.g. '<img src="memes/doge.png" alt="Doge">'
+// 28 memes. Same order as MEME_SOUNDS in SFX/meme_sounds.js
 const MEMES = [
     '<img src="../../Assets/67.jpg" alt="67">',
     '<img src="../../Assets/Alamano.png" alt="Alamano">',
@@ -77,14 +78,15 @@ function shuffle(arr) {
 // ===== INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) =====
 const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };   // how long cards stay face up (edit freely)
 // The 3-2-1-GO countdown (pictures + audio) lives in ../../SFX/321GO!.js
-const bannerEl = document.getElementById("banner");
+const bannerEl = document.getElementById("banner") || document.createElement("div");   // safe even if the HTML has no banner
+const hasCountdown = typeof Countdown !== "undefined";   // false if 321GO!.js was not found
 
 let runId = 0;        // changes on every (re)start so an old intro can't continue
 let introTimer = null;
 
 function stopIntro() {
   clearTimeout(introTimer);
-  Countdown.stop();
+  if (hasCountdown) Countdown.stop();
   bannerEl.hidden = true;
 }
 
@@ -103,7 +105,8 @@ function runIntro(myRun) {
     // 3) wait for the flip to finish, then 3-2-1-GO with sound
     introTimer = setTimeout(() => {
       if (myRun !== runId) return;
-      Countdown.start(() => { if (myRun === runId) beginPlay(); });
+      if (hasCountdown) Countdown.start(() => { if (myRun === runId) beginPlay(); });
+      else { console.warn("321GO!.js not found - skipping the countdown"); beginPlay(); }
     }, 600);
   }, REVEAL_SECONDS[diff] * 1000);
 }
@@ -165,10 +168,12 @@ function pick(card) {
     found++;
 
     // Play the sound of the matched meme
-    const memeSound = new Audio(MEME_SOUNDS[Number(first.dataset.meme)]);
-    memeSound.play().catch(error => {
-      console.log("Sound could not play:", error);
-    });
+    if (typeof MEME_SOUNDS !== "undefined") {
+      const memeSound = new Audio(MEME_SOUNDS[Number(first.dataset.meme)]);
+      memeSound.play().catch(error => {
+        console.log("Sound could not play:", error);
+      });
+    }
     first = null; locked = false;
     updateHud();
    // CHANGED: Check pairs based on selected difficulty
