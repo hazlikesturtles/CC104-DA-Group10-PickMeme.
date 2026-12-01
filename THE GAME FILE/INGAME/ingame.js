@@ -1,6 +1,5 @@
 // 6 values x 2 = 12 cards (4 x 3 grid). dito niyo i rereplace yung mga emojis into memes
-// e.g. '<img src="memes/doge.png" alt="Doge">'
-// 28 memes. Same order as MEME_SOUNDS in SFX/meme_sounds.js
+
 const MEMES = [
     '<img src="../../Assets/67.jpg" alt="67">',
     '<img src="../../Assets/Alamano.png" alt="Alamano">',
@@ -42,7 +41,7 @@ const DIFFICULTIES = {
 const params = new URLSearchParams(location.search);
 const diff = DIFFICULTIES[params.get("d")] ? params.get("d") : "normal";
 
-// NEW: Get selected difficulty settings
+
 const settings = DIFFICULTIES[diff];
 // Pick a random set of memes each round (so all 28 show up over time)
 let gameMemes = [];   // indexes into MEMES / MEME_SOUNDS
@@ -75,24 +74,38 @@ function shuffle(arr) {
 }
 
 
-// ===== INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) =====
+// = INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) 
 const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };   // how long cards stay face up (edit freely)
 // The 3-2-1-GO countdown (pictures + audio) lives in ../../SFX/321GO!.js
-const bannerEl = document.getElementById("banner") || document.createElement("div");   // safe even if the HTML has no banner
-const hasCountdown = typeof Countdown !== "undefined";   // false if 321GO!.js was not found
+const bannerEl = document.getElementById("banner") || document.createElement("div");   
+
+
+function loadCountdown(cb) {
+  if (typeof Countdown !== "undefined") return cb(true);
+  const paths = ["../../SFX/321GO!.js", "../SFX/321GO!.js", "321GO!.js", "../321GO!.js", "../../321GO!.js", "../../THE%20GAME%20FILE/SFX/321GO!.js"];
+  (function next(i) {
+    if (i >= paths.length) { console.warn("321GO!.js not found - skipping the countdown"); return cb(false); }
+    const sc = document.createElement("script");
+    sc.src = paths[i];
+    sc.onload = () => cb(typeof Countdown !== "undefined");
+    sc.onerror = () => { sc.remove(); next(i + 1); };
+    document.head.appendChild(sc);
+  })(0);
+}
 
 let runId = 0;        // changes on every (re)start so an old intro can't continue
 let introTimer = null;
 
 function stopIntro() {
   clearTimeout(introTimer);
-  if (hasCountdown) Countdown.stop();
+  if (typeof Countdown !== "undefined") Countdown.stop();
   bannerEl.hidden = true;
 }
 
 function runIntro(myRun) {
   const cards = [...board.children];
   locked = true;
+  loadCountdown(() => {});   // get the countdown ready while the cards are shown
   bannerEl.textContent = "Memorize!";
   bannerEl.hidden = false;
   // 1) reveal every card
@@ -105,8 +118,11 @@ function runIntro(myRun) {
     // 3) wait for the flip to finish, then 3-2-1-GO with sound
     introTimer = setTimeout(() => {
       if (myRun !== runId) return;
-      if (hasCountdown) Countdown.start(() => { if (myRun === runId) beginPlay(); });
-      else { console.warn("321GO!.js not found - skipping the countdown"); beginPlay(); }
+      loadCountdown((ok) => {
+        if (myRun !== runId) return;
+        if (ok) Countdown.start(() => { if (myRun === runId) beginPlay(); });
+        else beginPlay();   // 321GO!.js missing -> just start the game
+      });
     }, 600);
   }, REVEAL_SECONDS[diff] * 1000);
 }
