@@ -63,6 +63,7 @@ let attempts = 0;      // each pair of revealed cards = 1 attempt
 let remaining = total;
 let ended = false;
 let tick = null;
+let currentMemeSound = null;  //Store the currently playing meme sound.
 
 // Fisher-Yates shuffle (unbiased, in place)
 function shuffle(arr) {
