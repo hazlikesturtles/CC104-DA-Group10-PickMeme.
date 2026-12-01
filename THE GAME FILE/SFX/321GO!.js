@@ -14,8 +14,18 @@ const Countdown = (() => {
   ];
   const END = 4.55;   // seconds into the audio when the voice is done -> onDone()
 
-  const overlay = document.getElementById("countdown");
-  const img = document.getElementById("cd-img");
+  let overlay = document.getElementById("countdown");
+  let img = document.getElementById("cd-img");
+  if (!overlay || !img) {   // HTML has no countdown elements -> build them here
+    overlay = document.createElement("div");
+    overlay.id = "countdown"; overlay.hidden = true;
+    overlay.style.cssText = "position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(244,245,247,.6);pointer-events:none";
+    img = document.createElement("img");
+    img.id = "cd-img"; img.alt = "";
+    img.style.cssText = "width:min(48vh,70vw,380px);height:auto";
+    overlay.appendChild(img);
+    document.body.appendChild(overlay);
+  }
   const audio = new Audio(AUDIO_SRC);
   audio.preload = "auto";
   CUES.forEach((c) => { new Image().src = c.img; });   // preload the pictures
