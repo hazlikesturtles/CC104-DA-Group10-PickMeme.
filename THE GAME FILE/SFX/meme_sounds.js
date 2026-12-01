@@ -1,4 +1,5 @@
 //List of Meme sound effects.
+
 const MEME_SOUNDS = [
   "../../SFX/Meme%20sounds/67.mp3",
   "../../SFX/Meme%20sounds/Alamano.mp3",
@@ -8,11 +9,24 @@ const MEME_SOUNDS = [
   "../../SFX/Meme%20sounds/Baka%20renejay%20to.mp3",
   "../../SFX/Meme%20sounds/Batang%20pasawayyyy.mp3",
   "../../SFX/Meme%20sounds/Bigyan%20ng%20jacket%20yan.mp3",
-  "../../SFX/Meme%20sounds/Bulalord.mp3",  
+  "../../SFX/Meme%20sounds/Bulalord.mp3",
   "../../SFX/Meme%20sounds/BurstFade.mp3",
   "../../SFX/Meme%20sounds/Caloocan%20boy.mp3",
   "../../SFX/Meme%20sounds/Coke%20tota%20tola..mp3",
   "../../SFX/Meme%20sounds/DependeKung3Yan.mp3",
   "../../SFX/Meme%20sounds/HOY!%20Walang%20kaninboseng.mp3",
-  "../../SFX/Meme%20sounds/Happy%20New%20year%20Ibriwan.mp3"
+  "../../SFX/Meme%20sounds/HappyNewYear.mp3",
+  "../../SFX/Meme%20sounds/Jelo%20cruz%20na%20tomboy%20na%20mataba.mp3",
+  "../../SFX/Meme%20sounds/listen%20look%20listen%20and%20learn.mp3",
+  "../../SFX/Meme%20sounds/Love,%20Joy,%20Hope.mp3",
+  "../../SFX/Meme%20sounds/Pwede%20na%20mangarap.mp3",
+  "../../SFX/Meme%20sounds/Mama.mp3",
+  "../../SFX/Meme%20sounds/Nag%20kaon%20ka%20na%20lab1.mp3",
+  "../../SFX/Meme%20sounds/PanoMoNasabe.mp3",
+  "../../SFX/Meme%20sounds/SerTaposNapo.mp3",
+  "../../SFX/Meme%20sounds/stap%20stap%20stap.mp3",
+  "../../SFX/Meme%20sounds/Titikman.mp3",
+  "../../SFX/Meme%20sounds/Toboy%20Scramble.mp3",
+  "../../SFX/Meme%20sounds/TungTungTungSahur.mp3",
+  "../../SFX/Meme%20sounds/UmiralYungKamay.mp3"
 ];
