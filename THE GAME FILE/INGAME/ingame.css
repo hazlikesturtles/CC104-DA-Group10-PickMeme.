@@ -1,4 +1,4 @@
-:root {
+\:root {
   --card-back: url("../../cardback-white.png");
   --paper: #F4F5F7; --grid: #D8DCE4; --ink: #111111; --blue: #1F4FFF; --orange: #FF7A1A; --red: #E5484D;
   --wobble: 255px 18px 225px 18px / 18px 225px 18px 255px;
@@ -190,3 +190,22 @@ header {
     grid-template-columns: repeat(6, var(--card-width));
     gap: 7px;
 }
+
+/* ===== INTRO: memorize banner + 3-2-1-GO countdown ===== */
+#banner {
+  position: fixed; left: 50%; bottom: 12px; translate: -50% 0; z-index: 20; pointer-events: none;
+  font-family: var(--head); font-weight: 400; font-size: 1.4rem; background: var(--orange); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--wobble); padding: 2px 18px; box-shadow: 3px 4px 0 var(--ink);
+  rotate: -2deg; filter: url(#rough);
+}
+#countdown {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  background: rgba(244, 245, 247, .6); pointer-events: none;
+}
+#cd-img { width: min(48vh, 70vw, 380px); height: auto; }
+#cd-img.pop { animation: cd-pop .5s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes cd-pop {
+  from { transform: scale(.3) rotate(-10deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { #cd-img.pop { animation: none; } }
