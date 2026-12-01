@@ -184,6 +184,7 @@ function pick(card) {
     [first, second].forEach((c) => { c.classList.remove("flipped"); c.classList.add("matched"); });
     found++;
 
+    const memeIndex = gameMemes.indexOf(first.dataset.meme);
     // Play the sound of the matched meme
     if (memeIndex !== -1) {
     //Stop the previous meme sound.
