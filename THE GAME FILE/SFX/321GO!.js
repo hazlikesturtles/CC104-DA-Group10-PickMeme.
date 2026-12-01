@@ -1,22 +1,28 @@
-// 321GO!.js  --  "3, 2, 1, GO!" countdown (pictures + audio, synced)
-// Used by INGAME/ingame.js:  Countdown.start(onDone)  /  Countdown.stop()
-// Needs these elements in ingame.html: #countdown and #cd-img
+
 
 const Countdown = (() => {
-  const AUDIO_SRC = "../../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/321_GO!.mp3";
+  // ---- audio: file name(s) and folders to look in ----
+  const AUDIO_NAMES = ["321_GO!.mp3", "321GO!.mp3", "321_GO.mp3", "321GO.mp3"];
+  const AUDIO_DIRS = [
+    "../../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/", "../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/",
+    "../../SFX/", "../SFX/", "../../", "../", "", "../../Assets/", "../Assets/"
+  ];
+  // ---- pictures ----
+  const IMAGE_DIRS = ["../../Assets/", "../Assets/", "Assets/", "../../../Assets/", ""];
 
   // When each call is heard in the audio file (seconds): "3", "2", "1", "GO!"
   const CUES = [
-    { t: 0.50, img: "../../Assets/number_3_transparent.png", alt: "3" },
-    { t: 1.55, img: "../../Assets/number_2_transparent.png", alt: "2" },
-    { t: 2.45, img: "../../Assets/number_1_transparent.png", alt: "1" },
-    { t: 3.45, img: "../../Assets/GO__transparent.png",      alt: "GO!" }
+    { t: 0.50, file: "number_3_transparent.png", text: "3" },
+    { t: 1.55, file: "number_2_transparent.png", text: "2" },
+    { t: 2.45, file: "number_1_transparent.png", text: "1" },
+    { t: 3.45, file: "GO__transparent.png",      text: "GO!" }
   ];
   const END = 4.55;   // seconds into the audio when the voice is done -> onDone()
 
+  //  overlay (uses the HTML's #countdown / #cd-img if present, otherwise builds its own) ----
   let overlay = document.getElementById("countdown");
   let img = document.getElementById("cd-img");
-  if (!overlay || !img) {   // HTML has no countdown elements -> build them here
+  if (!overlay || !img) {
     overlay = document.createElement("div");
     overlay.id = "countdown"; overlay.hidden = true;
     overlay.style.cssText = "position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(244,245,247,.6);pointer-events:none";
@@ -26,53 +32,118 @@ const Countdown = (() => {
     overlay.appendChild(img);
     document.body.appendChild(overlay);
   }
-  const audio = new Audio(AUDIO_SRC);
-  audio.preload = "auto";
-  CUES.forEach((c) => { new Image().src = c.img; });   // preload the pictures
+  const txt = document.createElement("div");   // used for "Click to start" and as a fallback if a picture is missing
+  txt.style.cssText = "display:none;font-family:'Permanent Marker','Impact',cursive;font-size:min(30vh,200px);color:#111;text-align:center;line-height:1";
+  overlay.appendChild(txt);
+
+  //  find the files 
+  function findAudio() {
+    const urls = [];
+    AUDIO_DIRS.forEach((d) => AUDIO_NAMES.forEach((n) => urls.push(d + encodeURIComponent(n).replace(/%21/g, "!"))));
+    return new Promise((resolve) => {
+      (function next(i) {
+        if (i >= urls.length) { console.warn("Countdown: audio file not found (looked for 321_GO!.mp3)"); return resolve(null); }
+        const a = new Audio();
+        let done = false;
+        const fail = () => { if (!done) { done = true; next(i + 1); } };
+        a.addEventListener("loadedmetadata", () => { if (!done) { done = true; console.log("Countdown audio:", urls[i]); resolve(a); } });
+        a.addEventListener("error", fail);
+        setTimeout(fail, 4000);
+        a.preload = "auto";
+        a.src = urls[i];
+      })(0);
+    });
+  }
+
+  function findImage(file) {
+    return new Promise((resolve) => {
+      (function next(i) {
+        if (i >= IMAGE_DIRS.length) { console.warn("Countdown: picture not found:", file); return resolve(null); }
+        const im = new Image();
+        im.onload = () => resolve(IMAGE_DIRS[i] + file);
+        im.onerror = () => next(i + 1);
+        im.src = IMAGE_DIRS[i] + file;
+      })(0);
+    });
+  }
+
+  const assets = Promise.all([findAudio(), Promise.all(CUES.map((c) => findImage(c.file)))]);
 
   let raf = null;
   let token = 0;   // changes on start/stop so an old countdown can't continue
+  let waitingClick = null;
 
-  function showCue(cue) {
-    img.src = cue.img;
-    img.alt = cue.alt;
-    img.classList.remove("pop");
-    void img.offsetWidth;          // restart the pop animation
-    img.classList.add("pop");
+  function popIn(el) {
+    el.classList.remove("pop");
+    void el.offsetWidth;          // restart the pop animation
+    el.classList.add("pop");
+  }
+
+  function showCue(i, urls) {
     overlay.hidden = false;
+    if (urls[i]) {
+      txt.style.display = "none";
+      img.style.display = "";
+      img.src = urls[i]; img.alt = CUES[i].text;
+      popIn(img);
+    } else {                      // picture missing -> big text instead
+      img.style.display = "none";
+      txt.style.display = "block"; txt.textContent = CUES[i].text;
+      popIn(txt);
+    }
   }
 
   function stop() {
     token++;
     cancelAnimationFrame(raf);
-    audio.pause();
+    if (waitingClick) { document.removeEventListener("pointerdown", waitingClick, true); document.removeEventListener("keydown", waitingClick, true); waitingClick = null; }
+    assets.then(([a]) => { if (a) a.pause(); });
     overlay.hidden = true;
+    overlay.style.pointerEvents = "none";
+    txt.style.display = "none";
   }
 
   // Shows each picture exactly when the voice says it (uses the audio's own clock)
+  function run(myToken, aud, urls, onDone, useAudio) {
+    let shown = -1;
+    const t0 = performance.now();
+    const clock = useAudio ? () => aud.currentTime : () => (performance.now() - t0) / 1000;
+    (function loop() {
+      if (myToken !== token) return;
+      const t = clock();
+      while (shown + 1 < CUES.length && t >= CUES[shown + 1].t) { shown++; showCue(shown, urls); }
+      if (t >= END) { if (aud) aud.pause(); overlay.hidden = true; onDone(); return; }
+      raf = requestAnimationFrame(loop);
+    })();
+  }
+
   function start(onDone) {
     stop();
     const myToken = token;
-    let shown = -1;
-    let clock = () => audio.currentTime;
-
-    function loop() {
+    assets.then(([aud, urls]) => {
       if (myToken !== token) return;
-      const t = clock();
-      while (shown + 1 < CUES.length && t >= CUES[shown + 1].t) { shown++; showCue(CUES[shown]); }
-      if (t >= END) { audio.pause(); overlay.hidden = true; onDone(); return; }
-      raf = requestAnimationFrame(loop);
-    }
-
-    audio.currentTime = 0;
-    audio.play().then(() => {
-      if (myToken === token) loop();
-    }).catch((err) => {
-      // Browser blocked the sound: still run the visual countdown on a normal timer
-      console.log("Countdown sound could not play:", err);
-      const t0 = performance.now();
-      clock = () => (performance.now() - t0) / 1000;
-      if (myToken === token) loop();
+      if (!aud) return run(myToken, null, urls, onDone, false);  
+      aud.currentTime = 0;
+      aud.play().then(() => {
+        if (myToken === token) run(myToken, aud, urls, onDone, true);
+      }).catch(() => {
+        // The browser blocks sound until you click the page once -> ask for a click, then play
+        overlay.hidden = false; overlay.style.pointerEvents = "auto";
+        img.style.display = "none"; txt.style.display = "block";
+        txt.style.fontSize = "min(9vh,64px)"; txt.textContent = "Click to start!";
+        waitingClick = () => {
+          document.removeEventListener("pointerdown", waitingClick, true);
+          document.removeEventListener("keydown", waitingClick, true);
+          waitingClick = null;
+          if (myToken !== token) return;
+          overlay.style.pointerEvents = "none"; txt.style.fontSize = "";
+          aud.currentTime = 0;
+          aud.play().then(() => run(myToken, aud, urls, onDone, true))
+                    .catch(() => run(myToken, aud, urls, onDone, false));
+        };
+        document.addEventListener("pointerdown", waitingClick, true);
+        document.addEventListener("keydown", waitingClick, true);
+      });
     });
   }
 
