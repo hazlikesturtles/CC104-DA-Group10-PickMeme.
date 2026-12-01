@@ -1,5 +1,6 @@
 // 6 values x 2 = 12 cards (4 x 3 grid). dito niyo i rereplace yung mga emojis into memes
 // e.g. '<img src="memes/doge.png" alt="Doge">'
+// 28 memes. Same order as MEME_SOUNDS in SFX/meme_sounds.js
 const MEMES = [
     '<img src="../../Assets/67.jpg" alt="67">',
     '<img src="../../Assets/Alamano.png" alt="Alamano">',
@@ -15,7 +16,20 @@ const MEMES = [
     '<img src="../../Assets/Coke%20tota%20tola.png" alt="Coke tota tola">',
     '<img src="../../Assets/Depende%20kung%203%20yan.jpg" alt="Depende kung 3 yan">',
     '<img src="../../Assets/HOY!%20Walang%20kaninboseng.png" alt="HOY! Walang kaninboseng">',
-    '<img src="../../Assets/Happy%20New%20year%20Ibriwan.jpg" alt="Happy New year Ibriwan">'
+    '<img src="../../Assets/Happy%20New%20year%20Ibriwan.jpg" alt="Happy New year Ibriwan">',
+    '<img src="../../Assets/Jelo%20cruz%20na%20tomboy%20na%20mataba.png" alt="Jelo cruz na tomboy na mataba">',
+    '<img src="../../Assets/listen%20look%20and%20learn%20raffy%20tulfo.jpg" alt="Listen look and learn">',
+    '<img src="../../Assets/Love,%20Joy,%20Hope.jpg" alt="Love, Joy, Hope">',
+    '<img src="../../Assets/Maganda%20ang%20buhay.jpg" alt="Maganda ang buhay">',
+    '<img src="../../Assets/Mama!!.png" alt="Mama!!">',
+    '<img src="../../Assets/Nag%20kaon%20ka%20na%20lab.jpg" alt="Nag kaon ka na lab">',
+    '<img src="../../Assets/Pano%20mo%20nasabi.jpg" alt="Pano mo nasabi">',
+    '<img src="../../Assets/Ser,%20Tapos%20na%20po.png" alt="Ser, Tapos na po">',
+    '<img src="../../Assets/stap%20stap%20stap.png" alt="stap stap stap">',
+    '<img src="../../Assets/TITIKMAN!.jpg" alt="TITIKMAN!">',
+    '<img src="../../Assets/Tomboy%20na%20may%20iscrambol.png" alt="Tomboy na may iscrambol">',
+    '<img src="../../Assets/TUNG%20TUNG%20SAHUR.jpg" alt="Tung Tung Sahur">',
+    '<img src="../../Assets/Umiral%20siguro%20ang%20kademonyohanng%20aking%20kamay,%20gumalaw.png" alt="Umiral ang kamay">'
 ];
 
 // CHANGED: Added the number of pairs per difficulty
@@ -30,7 +44,8 @@ const diff = DIFFICULTIES[params.get("d")] ? params.get("d") : "normal";
 
 // NEW: Get selected difficulty settings
 const settings = DIFFICULTIES[diff];
-const gameMemes = MEMES.slice(0, settings.pairs);
+// Pick a random set of memes each round (so all 28 show up over time)
+let gameMemes = [];   // indexes into MEMES / MEME_SOUNDS
 
 const total = settings.time;
 
@@ -66,16 +81,17 @@ function startGame() {
   board.innerHTML = "";
 
   // CHANGED: Generate cards based on selected difficulty
+gameMemes = shuffle([...MEMES.keys()]).slice(0, settings.pairs);
 const deck = shuffle([...gameMemes, ...gameMemes]);
 
 // NEW: Set the correct board layout
 board.className = diff;
-  deck.forEach((meme) => {
+  deck.forEach((idx) => {
     const card = document.createElement("button");
     card.className = "card";
-    card.dataset.meme = meme;
+    card.dataset.meme = idx;
     card.setAttribute("aria-label", "Hidden card");
-    card.innerHTML = `<div class="inner"><div class="face back"></div><div class="face front">${meme}</div></div>`;
+    card.innerHTML = `<div class="inner"><div class="face back"></div><div class="face front">${MEMES[idx]}</div></div>`;
     card.addEventListener("click", () => pick(card));
     board.appendChild(card);
   });
@@ -106,15 +122,11 @@ function pick(card) {
     [first, second].forEach((c) => { c.classList.remove("flipped"); c.classList.add("matched"); });
     found++;
 
-       //Play the sound of matched meme.
-      const memeIndex = gameMemes.indexOf(first.dataset.meme);
-
-  if (memeIndex !== -1) {
-      const memeSound = new Audio(MEME_SOUNDS[memeIndex]);
-      memeSound.play().catch(error => {
-        console.log("Sound could not play:", error);
-      });
-  }
+    // Play the sound of the matched meme
+    const memeSound = new Audio(MEME_SOUNDS[Number(first.dataset.meme)]);
+    memeSound.play().catch(error => {
+      console.log("Sound could not play:", error);
+    });
     first = null; locked = false;
     updateHud();
    // CHANGED: Check pairs based on selected difficulty
