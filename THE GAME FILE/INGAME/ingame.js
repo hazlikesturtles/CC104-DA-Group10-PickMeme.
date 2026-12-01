@@ -184,11 +184,16 @@ function pick(card) {
     found++;
 
     // Play the sound of the matched meme
-    if (typeof MEME_SOUNDS !== "undefined") {
-      const memeSound = new Audio(MEME_SOUNDS[Number(first.dataset.meme)]);
-      memeSound.play().catch(error => {
+    if (memeIndex !== -1) {
+    //Stop the previous meme sound.
+    if(currentMemeSound){
+      currentMemeSound.pause();
+      currentMemeSound.currentTime = 0;
+    }
+    currentMemeSound = new Audio(MEME_SOUNDS[memeIndex]);
+    currentMemeSound.play().catch(error => {
         console.log("Sound could not play:", error);
-      });
+    });
     }
     first = null; locked = false;
     updateHud();
