@@ -1,151 +1,242 @@
+// 6 values x 2 = 12 cards (4 x 3 grid). dito niyo i rereplace yung mga emojis into memes
+
+const MEMES = [
+    '<img src="../../Assets/67.jpg" alt="67">',
+    '<img src="../../Assets/Alamano.png" alt="Alamano">',
+    '<img src="../../Assets/Andito%20na%20si%20bong%20revilia.jpg" alt="Andito na si bong revilia">',
+    '<img src="../../Assets/Anlala.jpg" alt="Anlala">',
+    '<img src="../../Assets/Aray%20ko.jpg" alt="Aray ko">',
+    '<img src="../../Assets/Baka%20renejay%20to.png" alt="Baka renejay to">',
+    '<img src="../../Assets/Batang%20pasawayyyy.jpg" alt="Batang pasawayyyy">',
+    '<img src="../../Assets/Bigyan%20ng%20jacket%20yan.jpg" alt="Bigyan ng jacket yan">',
+    '<img src="../../Assets/Bulalord.png" alt="Bulalord">',
+    '<img src="../../Assets/Burst%20fade%20parin%20to%20ya.png" alt="Burst fade parin to ya">',
+    '<img src="../../Assets/Caloocan%20boy.jpg" alt="Caloocan boy">',
+    '<img src="../../Assets/Coke%20tota%20tola.png" alt="Coke tota tola">',
+    '<img src="../../Assets/Depende%20kung%203%20yan.jpg" alt="Depende kung 3 yan">',
+    '<img src="../../Assets/HOY!%20Walang%20kaninboseng.png" alt="HOY! Walang kaninboseng">',
+    '<img src="../../Assets/Happy%20New%20year%20Ibriwan.jpg" alt="Happy New year Ibriwan">',
+    '<img src="../../Assets/Jelo%20cruz%20na%20tomboy%20na%20mataba.png" alt="Jelo cruz na tomboy na mataba">',
+    '<img src="../../Assets/listen%20look%20and%20learn%20raffy%20tulfo.jpg" alt="Listen look and learn">',
+    '<img src="../../Assets/Love,%20Joy,%20Hope.jpg" alt="Love, Joy, Hope">',
+    '<img src="../../Assets/Maganda%20ang%20buhay.jpg" alt="Maganda ang buhay">',
+    '<img src="../../Assets/Mama!!.png" alt="Mama!!">',
+    '<img src="../../Assets/Nag%20kaon%20ka%20na%20lab.jpg" alt="Nag kaon ka na lab">',
+    '<img src="../../Assets/Pano%20mo%20nasabi.jpg" alt="Pano mo nasabi">',
+    '<img src="../../Assets/Ser,%20Tapos%20na%20po.png" alt="Ser, Tapos na po">',
+    '<img src="../../Assets/stap%20stap%20stap.png" alt="stap stap stap">',
+    '<img src="../../Assets/TITIKMAN!.jpg" alt="TITIKMAN!">',
+    '<img src="../../Assets/Tomboy%20na%20may%20iscrambol.png" alt="Tomboy na may iscrambol">',
+    '<img src="../../Assets/TUNG%20TUNG%20SAHUR.jpg" alt="Tung Tung Sahur">',
+    '<img src="../../Assets/Umiral%20siguro%20ang%20kademonyohanng%20aking%20kamay,%20gumalaw.png" alt="Umiral ang kamay">'
+];
+
+// CHANGED: Added the number of pairs per difficulty
+const DIFFICULTIES = {
+    easy: { pairs: 9, time: 90 },
+    normal: { pairs: 12, time: 60 },
+    hard: { pairs: 15, time: 40 }
+};
+
+const params = new URLSearchParams(location.search);
+const diff = DIFFICULTIES[params.get("d")] ? params.get("d") : "normal";
 
 
-const Countdown = (() => {
-  // ---- audio: file name(s) and folders to look in ----
-  const AUDIO_NAMES = ["321_GO!.mp3", "321GO!.mp3", "321_GO.mp3", "321GO.mp3"];
-  const AUDIO_DIRS = [
-    "../../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/", "../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/",
-    "../../SFX/", "../SFX/", "../../", "../", "", "../../Assets/", "../Assets/"
-  ];
-  // ---- pictures ----
-  const IMAGE_DIRS = ["../../Assets/", "../Assets/", "Assets/", "../../../Assets/", ""];
+const settings = DIFFICULTIES[diff];
+// Pick a random set of memes each round (so all 28 show up over time)
+let gameMemes = [];   // indexes into MEMES / MEME_SOUNDS
 
-  // When each call is heard in the audio file (seconds): "3", "2", "1", "GO!"
-  const CUES = [
-    { t: 0.50, file: "number_3_transparent.png", text: "3" },
-    { t: 1.55, file: "number_2_transparent.png", text: "2" },
-    { t: 2.45, file: "number_1_transparent.png", text: "1" },
-    { t: 3.45, file: "GO__transparent.png",      text: "GO!" }
-  ];
-  const END = 4.55;   // seconds into the audio when the voice is done -> onDone()
+const total = settings.time;
 
-  //  overlay (uses the HTML's #countdown / #cd-img if present, otherwise builds its own) ----
-  let overlay = document.getElementById("countdown");
-  let img = document.getElementById("cd-img");
-  if (!overlay || !img) {
-    overlay = document.createElement("div");
-    overlay.id = "countdown"; overlay.hidden = true;
-    overlay.style.cssText = "position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(244,245,247,.6);pointer-events:none";
-    img = document.createElement("img");
-    img.id = "cd-img"; img.alt = "";
-    img.style.cssText = "width:min(48vh,70vw,380px);height:auto";
-    overlay.appendChild(img);
-    document.body.appendChild(overlay);
+const board = document.getElementById("board");
+const timeEl = document.getElementById("time");
+const pairsEl = document.getElementById("pairs");
+const triesEl = document.getElementById("tries");
+const fill = document.getElementById("bar-fill");
+document.getElementById("level").textContent = diff[0].toUpperCase() + diff.slice(1);
+
+// Game state
+let first = null;      // first selected card
+let locked = false;    // blocks a third card while two are being compared
+let found = 0;         // matched pairs
+let attempts = 0;      // each pair of revealed cards = 1 attempt
+let remaining = total;
+let ended = false;
+let tick = null;
+let currentMemeSound = null;  //Store the currently playing meme sound.
+
+// Fisher-Yates shuffle (unbiased, in place)
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  const txt = document.createElement("div");   // used for "Click to start" and as a fallback if a picture is missing
-  txt.style.cssText = "display:none;font-family:'Permanent Marker','Impact',cursive;font-size:min(30vh,200px);color:#111;text-align:center;line-height:1";
-  overlay.appendChild(txt);
+  return arr;
+}
 
-  //  find the files 
-  function findAudio() {
-    const urls = [];
-    AUDIO_DIRS.forEach((d) => AUDIO_NAMES.forEach((n) => urls.push(d + encodeURIComponent(n).replace(/%21/g, "!"))));
-    return new Promise((resolve) => {
-      (function next(i) {
-        if (i >= urls.length) { console.warn("Countdown: audio file not found (looked for 321_GO!.mp3)"); return resolve(null); }
-        const a = new Audio();
-        let done = false;
-        const fail = () => { if (!done) { done = true; next(i + 1); } };
-        a.addEventListener("loadedmetadata", () => { if (!done) { done = true; console.log("Countdown audio:", urls[i]); resolve(a); } });
-        a.addEventListener("error", fail);
-        setTimeout(fail, 4000);
-        a.preload = "auto";
-        a.src = urls[i];
-      })(0);
-    });
-  }
 
-  function findImage(file) {
-    return new Promise((resolve) => {
-      (function next(i) {
-        if (i >= IMAGE_DIRS.length) { console.warn("Countdown: picture not found:", file); return resolve(null); }
-        const im = new Image();
-        im.onload = () => resolve(IMAGE_DIRS[i] + file);
-        im.onerror = () => next(i + 1);
-        im.src = IMAGE_DIRS[i] + file;
-      })(0);
-    });
-  }
+// = INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) 
+const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };   // how long cards stay face up (edit freely)
+// The 3-2-1-GO countdown (pictures + audio) lives in ../../SFX/321GO!.js
+const bannerEl = document.getElementById("banner") || document.createElement("div");   
 
-  const assets = Promise.all([findAudio(), Promise.all(CUES.map((c) => findImage(c.file)))]);
 
-  let raf = null;
-  let token = 0;   // changes on start/stop so an old countdown can't continue
-  let waitingClick = null;
+function loadCountdown(cb) {
+  if (typeof Countdown !== "undefined") return cb(true);
+  const paths = ["../../SFX/321GO!.js", "../SFX/321GO!.js", "321GO!.js", "../321GO!.js", "../../321GO!.js", "../../THE%20GAME%20FILE/SFX/321GO!.js"];
+  (function next(i) {
+    if (i >= paths.length) { console.warn("321GO!.js not found - skipping the countdown"); return cb(false); }
+    const sc = document.createElement("script");
+    sc.src = paths[i];
+    sc.onload = () => cb(typeof Countdown !== "undefined");
+    sc.onerror = () => { sc.remove(); next(i + 1); };
+    document.head.appendChild(sc);
+  })(0);
+}
 
-  function popIn(el) {
-    el.classList.remove("pop");
-    void el.offsetWidth;          // restart the pop animation
-    el.classList.add("pop");
-  }
+let runId = 0;        // changes on every (re)start so an old intro can't continue
+let introTimer = null;
 
-  function showCue(i, urls) {
-    overlay.hidden = false;
-    if (urls[i]) {
-      txt.style.display = "none";
-      img.style.display = "";
-      img.src = urls[i]; img.alt = CUES[i].text;
-      popIn(img);
-    } else {                      // picture missing -> big text instead
-      img.style.display = "none";
-      txt.style.display = "block"; txt.textContent = CUES[i].text;
-      popIn(txt);
-    }
-  }
+function stopIntro() {
+  clearTimeout(introTimer);
+  if (typeof Countdown !== "undefined") Countdown.stop();
+  bannerEl.hidden = true;
+}
 
-  function stop() {
-    token++;
-    cancelAnimationFrame(raf);
-    if (waitingClick) { document.removeEventListener("pointerdown", waitingClick, true); document.removeEventListener("keydown", waitingClick, true); waitingClick = null; }
-    assets.then(([a]) => { if (a) a.pause(); });
-    overlay.hidden = true;
-    overlay.style.pointerEvents = "none";
-    txt.style.display = "none";
-  }
-
-  // Shows each picture exactly when the voice says it (uses the audio's own clock)
-  function run(myToken, aud, urls, onDone, useAudio) {
-    let shown = -1;
-    const t0 = performance.now();
-    const clock = useAudio ? () => aud.currentTime : () => (performance.now() - t0) / 1000;
-    (function loop() {
-      if (myToken !== token) return;
-      const t = clock();
-      while (shown + 1 < CUES.length && t >= CUES[shown + 1].t) { shown++; showCue(shown, urls); }
-      if (t >= END) { if (aud) aud.pause(); overlay.hidden = true; onDone(); return; }
-      raf = requestAnimationFrame(loop);
-    })();
-  }
-
-  function start(onDone) {
-    stop();
-    const myToken = token;
-    assets.then(([aud, urls]) => {
-      if (myToken !== token) return;
-      if (!aud) return run(myToken, null, urls, onDone, false);  
-      aud.currentTime = 0;
-      aud.play().then(() => {
-        if (myToken === token) run(myToken, aud, urls, onDone, true);
-      }).catch(() => {
-        // The browser blocks sound until you click the page once -> ask for a click, then play
-        overlay.hidden = false; overlay.style.pointerEvents = "auto";
-        img.style.display = "none"; txt.style.display = "block";
-        txt.style.fontSize = "min(9vh,64px)"; txt.textContent = "Click to start!";
-        waitingClick = () => {
-          document.removeEventListener("pointerdown", waitingClick, true);
-          document.removeEventListener("keydown", waitingClick, true);
-          waitingClick = null;
-          if (myToken !== token) return;
-          overlay.style.pointerEvents = "none"; txt.style.fontSize = "";
-          aud.currentTime = 0;
-          aud.play().then(() => run(myToken, aud, urls, onDone, true))
-                    .catch(() => run(myToken, aud, urls, onDone, false));
-        };
-        document.addEventListener("pointerdown", waitingClick, true);
-        document.addEventListener("keydown", waitingClick, true);
+function runIntro(myRun, isRestart) {
+  const cards = [...board.children];
+  locked = true;
+  loadCountdown(() => {});   // get the countdown ready while the cards are shown
+  bannerEl.textContent = "Memorize!";
+  bannerEl.hidden = false;
+  // 1) reveal every card
+  requestAnimationFrame(() => cards.forEach((c) => c.classList.add("flipped")));
+  introTimer = setTimeout(() => {
+    if (myRun !== runId) return;
+    // 2) flip them back to the card back
+    cards.forEach((c) => c.classList.remove("flipped"));
+    bannerEl.hidden = true;
+    // 3) wait for the flip to finish, then 3-2-1-GO with sound
+    introTimer = setTimeout(() => {
+      if (myRun !== runId) return;
+      loadCountdown((ok) => {
+        if (myRun !== runId) return;
+        if (ok) Countdown.start(() => { if (myRun === runId) beginPlay(); }, { noPrompt: !!isRestart });
+        else beginPlay();   // 321GO!.js missing -> just start the game
       });
-    });
-  }
+    }, 600);
+  }, REVEAL_SECONDS[diff] * 1000);
+}
 
-  return { start, stop };
-})();
+// The real game starts here: cards become clickable and the timer runs
+function beginPlay() {
+  locked = false;
+  tick = setInterval(() => {
+    if (ended) return;
+    remaining--;
+    updateHud();
+    if (remaining <= 0) finish("lose");   // timer runs out
+  }, 1000);
+}
+
+// Build a fresh, reshuffled, face-down board and reset everything
+function startGame(isRestart) {
+  clearInterval(tick);
+  stopIntro();
+  const myRun = ++runId;
+  first = null; locked = false; found = 0; attempts = 0; remaining = total; ended = false;
+  board.innerHTML = "";
+
+  // CHANGED: Generate cards based on selected difficulty
+gameMemes = shuffle([...MEMES.keys()]).slice(0, settings.pairs);
+const deck = shuffle([...gameMemes, ...gameMemes]);
+
+// NEW: Set the correct board layout
+board.className = diff;
+  deck.forEach((idx) => {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.dataset.meme = idx;
+    card.setAttribute("aria-label", "Hidden card");
+    card.innerHTML = <div class="inner"><div class="face back"></div><div class="face front">${MEMES[idx]}</div></div>;
+    card.addEventListener("click", () => pick(card));
+    board.appendChild(card);
+  });
+
+  updateHud();
+  runIntro(myRun, isRestart === true);   // reveal -> flip back -> 3,2,1,GO -> beginPlay()
+}
+
+// Player selects a card / second card
+function pick(card) {
+  // Block: third card, same card twice, already matched card
+  if (locked || ended || card === first || card.classList.contains("matched")) return;
+  card.classList.add("flipped");
+
+  if (!first) { first = card; return; }
+
+  locked = true;
+  const second = card;
+  attempts++;
+
+  if (first.dataset.meme === second.dataset.meme) {
+    // Pair found: cards stay revealed
+    [first, second].forEach((c) => { c.classList.remove("flipped"); c.classList.add("matched"); });
+    found++;
+
+    // Unlock the board first so a sound problem can never freeze the game
+    first = null; locked = false;
+    updateHud();
+
+    // Play the sound of the matched meme (MEME_SOUNDS is in the same order as MEMES)
+    try {
+      const memeIndex = Number(second.dataset.meme);
+      if (typeof MEME_SOUNDS !== "undefined" && MEME_SOUNDS[memeIndex]) {
+        if (currentMemeSound) {   // stop the previous meme sound
+          currentMemeSound.pause();
+          currentMemeSound.currentTime = 0;
+        }
+        currentMemeSound = new Audio(MEME_SOUNDS[memeIndex]);
+        currentMemeSound.play().catch((error) => console.log("Sound could not play:", error));
+      } else {
+        console.warn("MEME_SOUNDS missing - check the meme_sounds.js script path in ingame.html");
+      }
+    } catch (e) { console.warn("Meme sound error:", e); }
+
+   // CHANGED: Check pairs based on selected difficulty
+if (found === gameMemes.length) finish("win");
+  } else {
+    // No match: hide both after a short delay
+    updateHud();
+    const a = first, b = second, r = runId;
+    setTimeout(() => {
+      a.classList.remove("flipped");
+      b.classList.remove("flipped");
+      if (r === runId) { first = null; locked = false; }
+    }, 800);
+  }
+}
+
+function updateHud() {
+  timeEl.textContent = remaining + "s";
+  // CHANGED: Display the correct number of matching pairs
+pairsEl.textContent = ${found} / ${gameMemes.length} pairs;
+  triesEl.textContent = ${attempts} tries;
+  fill.style.width = (remaining / total) * 100 + "%";
+  fill.classList.toggle("low", remaining <= 10);
+}
+
+// Go to Post-Game
+function finish(result) {
+  ended = true;
+  clearInterval(tick);
+  setTimeout(() => {
+    location.href = ../postgame/postgame.html?result=${result}&d=${diff}&left=${Math.max(remaining, 0)}&tries=${attempts};
+  }, 700);
+}
+
+document.getElementById("restart").addEventListener("click", () => {
+  startGame(true);
+  if (typeof Countdown !== "undefined") Countdown.unlock();   // click = permission to play the countdown sound
+});
+startGame();
