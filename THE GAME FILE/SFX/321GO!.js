@@ -37,7 +37,7 @@ const Countdown = (() => {
   //  find the files 
   function findAudio() {
     const urls = [];
-    AUDIO_DIRS.forEach((d) => AUDIO_NAMES.forEach(👎 => urls.push(d + encodeURIComponent(n).replace(/%21/g, "!"))));
+    AUDIO_DIRS.forEach((d) => AUDIO_NAMES.forEach((n) => urls.push(d + encodeURIComponent(n).replace(/%21/g, "!"))));
     return new Promise((resolve) => {
       (function next(i) {
         if (i >= urls.length) { console.warn("Countdown: audio file not found (looked for 321_GO!.mp3)"); return resolve(null); }
@@ -115,17 +115,27 @@ const Countdown = (() => {
     })();
   }
 
-  function start(onDone) {
+  // opts.noPrompt = true (used after the Restart button): never show "Click to start!"
+  function start(onDone, opts) {
+    const noPrompt = !!(opts && opts.noPrompt);
     stop();
     const myToken = token;
     assets.then(([aud, urls]) => {
       if (myToken !== token) return;
-      if (!aud) return run(myToken, null, urls, onDone, false);  
+      if (!aud) return run(myToken, null, urls, onDone, false);
       aud.currentTime = 0;
       aud.play().then(() => {
         if (myToken === token) run(myToken, aud, urls, onDone, true);
       }).catch(() => {
-        // The browser blocks sound until you click the page once -> ask for a click, then play
+        if (myToken !== token) return;
+        if (noPrompt) {
+          // Restart: no prompt. Try the sound once more, otherwise run silently.
+          aud.currentTime = 0;
+          aud.play().then(() => { if (myToken === token) run(myToken, aud, urls, onDone, true); })
+                    .catch(() => { if (myToken === token) run(myToken, null, urls, onDone, false); });
+          return;
+        }
+        // First load: the browser blocks sound until you click the page once -> ask for a click, then play
         overlay.hidden = false; overlay.style.pointerEvents = "auto";
         img.style.display = "none"; txt.style.display = "block";
         txt.style.fontSize = "min(9vh,64px)"; txt.textContent = "Click to start!";
@@ -137,7 +147,7 @@ const Countdown = (() => {
           overlay.style.pointerEvents = "none"; txt.style.fontSize = "";
           aud.currentTime = 0;
           aud.play().then(() => run(myToken, aud, urls, onDone, true))
-                    .catch(() => run(myToken, aud, urls, onDone, false));
+                    .catch(() => run(myToken, null, urls, onDone, false));
         };
         document.addEventListener("pointerdown", waitingClick, true);
         document.addEventListener("keydown", waitingClick, true);
@@ -145,5 +155,13 @@ const Countdown = (() => {
     });
   }
 
-  return { start, stop };
+  // Call inside a click handler (e.g. Restart) so the browser allows the countdown sound later
+  function unlock() {
+    assets.then(([a]) => {
+      if (!a) return;
+      a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
+    });
+  }
+
+  return { start, stop, unlock };
 })();
