@@ -103,7 +103,7 @@ function stopIntro() {
   bannerEl.hidden = true;
 }
 
-function runIntro(myRun) {
+function runIntro(myRun, isRestart) {
   const cards = [...board.children];
   locked = true;
   loadCountdown(() => {});   // get the countdown ready while the cards are shown
@@ -121,7 +121,7 @@ function runIntro(myRun) {
       if (myRun !== runId) return;
       loadCountdown((ok) => {
         if (myRun !== runId) return;
-        if (ok) Countdown.start(() => { if (myRun === runId) beginPlay(); });
+        if (ok) Countdown.start(() => { if (myRun === runId) beginPlay(); }, { noPrompt: !!isRestart });
         else beginPlay();   // 321GO!.js missing -> just start the game
       });
     }, 600);
@@ -140,7 +140,7 @@ function beginPlay() {
 }
 
 // Build a fresh, reshuffled, face-down board and reset everything
-function startGame() {
+function startGame(isRestart) {
   clearInterval(tick);
   stopIntro();
   const myRun = ++runId;
@@ -164,7 +164,7 @@ board.className = diff;
   });
 
   updateHud();
-  runIntro(myRun);   // reveal -> flip back -> 3,2,1,GO -> beginPlay()
+  runIntro(myRun, isRestart === true);   // reveal -> flip back -> 3,2,1,GO -> beginPlay()
 }
 
 // Player selects a card / second card
@@ -184,21 +184,25 @@ function pick(card) {
     [first, second].forEach((c) => { c.classList.remove("flipped"); c.classList.add("matched"); });
     found++;
 
-    const memeIndex = gameMemes.indexOf(first.dataset.meme);
-    // Play the sound of the matched meme
-    if (memeIndex !== -1) {
-    //Stop the previous meme sound.
-    if(currentMemeSound){
-      currentMemeSound.pause();
-      currentMemeSound.currentTime = 0;
-    }
-    currentMemeSound = new Audio(MEME_SOUNDS[memeIndex]);
-    currentMemeSound.play().catch(error => {
-        console.log("Sound could not play:", error);
-    });
-    }
+    // Unlock the board first so a sound problem can never freeze the game
     first = null; locked = false;
     updateHud();
+
+    // Play the sound of the matched meme (MEME_SOUNDS is in the same order as MEMES)
+    try {
+      const memeIndex = Number(second.dataset.meme);
+      if (typeof MEME_SOUNDS !== "undefined" && MEME_SOUNDS[memeIndex]) {
+        if (currentMemeSound) {   // stop the previous meme sound
+          currentMemeSound.pause();
+          currentMemeSound.currentTime = 0;
+        }
+        currentMemeSound = new Audio(MEME_SOUNDS[memeIndex]);
+        currentMemeSound.play().catch((error) => console.log("Sound could not play:", error));
+      } else {
+        console.warn("MEME_SOUNDS missing - check the meme_sounds.js script path in ingame.html");
+      }
+    } catch (e) { console.warn("Meme sound error:", e); }
+
    // CHANGED: Check pairs based on selected difficulty
 if (found === gameMemes.length) finish("win");
   } else {
@@ -231,5 +235,8 @@ function finish(result) {
   }, 700);
 }
 
-document.getElementById("restart").addEventListener("click", startGame);
+document.getElementById("restart").addEventListener("click", () => {
+  startGame(true);
+  if (typeof Countdown !== "undefined") Countdown.unlock();   // click = permission to play the countdown sound
+});
 startGame();
