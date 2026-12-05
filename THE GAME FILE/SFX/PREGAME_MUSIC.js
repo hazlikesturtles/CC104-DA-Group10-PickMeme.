@@ -1,55 +1,40 @@
-const $ = (id) => document.getElementById(id);
-const screens = ["screen-start", "screen-difficulty", "screen-exit"];
+// PREGAME_MUSIC.js - background music for the pre-game (Play / difficulty) screen.
 
-// Update this path if your pregame script is in a different folder relative to SFX/SOUND EFFECTS AND MG MUSICS/bgmusic/
-const pregameBgm = new Audio(
-  "../SFX/SOUND EFFECTS AND MG MUSICS/bgmusic/pregame.mp3"
-);
-pregameBgm.loop = true;
-pregameBgm.volume = 0.5;
+const PregameMusic = (() => {
+  const bgm = new Audio("../../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/bgmusic/" + "pregame.mp3");
+  bgm.loop = true;
+  bgm.volume = 0.5;
+  bgm.preload = "auto";
+  let wanted = false;
 
-function startPregameMusic() {
-  pregameBgm.play().catch(() => {
-    // Browsers may block autoplay until the user interacts with the page
-    const resumeOnInteraction = () => {
-      pregameBgm.play().catch(() => {});
-      document.removeEventListener("click", resumeOnInteraction);
-      document.removeEventListener("keydown", resumeOnInteraction);
-    };
-    document.addEventListener("click", resumeOnInteraction);
-    document.addEventListener("keydown", resumeOnInteraction);
-  });
-}
+  function tryPlay() {
+    if (!wanted) return;
+    bgm.play().catch(() => {
+      // Browsers block sound until the player interacts with the page -> retry on the first click/key
+      const resume = () => {
+        document.removeEventListener("pointerdown", resume, true);
+        document.removeEventListener("keydown", resume, true);
+        tryPlay();
+      };
+      document.addEventListener("pointerdown", resume, true);
+      document.addEventListener("keydown", resume, true);
+    });
+  }
 
-function stopPregameMusic() {
-  pregameBgm.pause();
-  pregameBgm.currentTime = 0;
-}
+  function start() { wanted = true; tryPlay(); }
+  function stop() { wanted = false; bgm.pause(); bgm.currentTime = 0; }
 
-function show(id) {
-  screens.forEach((s) => ($(s).hidden = s !== id));
-}
+  // Resolves when the song is loaded enough to play 
+  function ready(timeoutMs = 5000) {
+    return new Promise((resolve) => {
+      if (bgm.readyState >= 3) return resolve();
+      const done = () => resolve();
+      bgm.addEventListener("canplaythrough", done, { once: true });
+      bgm.addEventListener("error", done, { once: true });
+      setTimeout(done, timeoutMs);
+      bgm.load();
+    });
+  }
 
-startPregameMusic();
-
-// Play Again from the post-game screen lands straight on difficulty selection
-if (new URLSearchParams(location.search).get("step") === "difficulty") {
-  show("screen-difficulty");
-}
-
-$("btn-play").addEventListener("click", () => show("screen-difficulty"));
-$("btn-exit").addEventListener("click", () => {
-  stopPregameMusic();
-  show("screen-exit");
-  window.close(); // only works if the tab was opened by a script
-});
-
-document.querySelectorAll(".diff").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    stopPregameMusic();
-    location.href = `../ingame/ingame.html?d=${btn.dataset.diff}`;
-  });
-});
-
-// Also stop music if the page is unloaded or hidden (e.g., navigation or tab close)
-window.addEventListener("pagehide", stopPregameMusic);
+  return { start, stop, ready };
+})();
