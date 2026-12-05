@@ -76,3 +76,8 @@ p { margin: 10px 0 8px; font-size: 1.5rem; }
 body::before { top: 16px; left: 16px; width: 100px; height: 100px; background-image: var(--d-pad); transform: rotate(-10deg); }
 body::after  { right: 18px; bottom: 22px; width: 130px; height: 90px; background-image: var(--d-squig); transform: rotate(-6deg); }
 html::before { left: 22px; bottom: 24px; width: 86px; height: 86px; background-image: var(--d-bolt); transform: rotate(10deg); }
+
+/* loading screen */
+#loading-wheel { display: block; margin: 0 auto 4px; width: 96px; height: 96px; image-rendering: pixelated; }
+#loading-text { font-family: var(--head); font-weight: 400; font-size: 2rem; margin: 6px 0 18px; }
+#btn-start { font-size: 1.8rem; padding: 12px 40px; }
