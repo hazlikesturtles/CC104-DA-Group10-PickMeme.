@@ -14,8 +14,15 @@
     <feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
   </svg>
     <main>
+    <!-- LOADING: spinner, then a Start button (the click also lets the browser play music) -->
+    <section id="screen-loading" class="screen">
+      <img id="loading-wheel" src="../../Assets/LoadingWheel.png" alt="" width="96" height="96">
+      <p id="loading-text">Loading...</p>
+      <button id="btn-start" class="btn primary" hidden>Start</button>
+    </section>
+
     <!-- START: Pre-Game Screen -->
-    <section id="screen-start" class="screen">
+    <section id="screen-start" class="screen" hidden>
       <h1 aria-label="Pick Meme"><span>P</span><span>i</span><span>c</span><span>k</span><span class="sp"> </span><span>M</span><span>e</span><span>m</span><span>e</span></h1>
       <p>Find every matching pair before time runs out.</p>
       <div class="hint">start here!<i></i></div>
@@ -49,6 +56,7 @@
       <p>You can close this tab.</p>
     </section>
   </main>
+  <script src="../SFX/PREGAME_MUSIC.js"></script>
   <script src="pregame.js"></script>
 </body>
 </html>
