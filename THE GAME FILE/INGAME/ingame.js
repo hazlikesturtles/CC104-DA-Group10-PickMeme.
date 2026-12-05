@@ -136,6 +136,7 @@ function runIntro(myRun, isRestart) {
 // The real game starts here: cards become clickable and the timer runs
 function beginPlay() {
   locked = false;
+  if (typeof GameModeMusic !== "undefined") GameModeMusic.start(diff);   // easy / normal / hard music
   tick = setInterval(() => {
     if (ended) return;
     remaining--;
@@ -147,6 +148,7 @@ function beginPlay() {
 // Build a fresh, reshuffled, face-down board and reset everything
 function startGame(isRestart) {
   clearInterval(tick);
+  if (typeof GameModeMusic !== "undefined") GameModeMusic.stop();   // restart -> music starts again after the countdown
   stopIntro();
   const myRun = ++runId;
   first = null; locked = false; found = 0; attempts = 0; remaining = total; ended = false;
@@ -235,6 +237,7 @@ pairsEl.textContent = `${found} / ${gameMemes.length} pairs`;
 function finish(result) {
   ended = true;
   clearInterval(tick);
+  if (typeof GameModeMusic !== "undefined") GameModeMusic.stop();
   setTimeout(() => {
     location.href = `../postgame/postgame.html?result=${result}&d=${diff}&left=${Math.max(remaining, 0)}&tries=${attempts}`;
   }, 700);
@@ -245,3 +248,5 @@ document.getElementById("restart").addEventListener("click", () => {
   if (typeof Countdown !== "undefined") Countdown.unlock();   // click = permission to play the countdown sound
 });
 startGame();
+
+window.addEventListener("pagehide", () => { if (typeof GameModeMusic !== "undefined") GameModeMusic.stop(); });
