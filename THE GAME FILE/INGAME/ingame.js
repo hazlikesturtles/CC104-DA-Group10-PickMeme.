@@ -78,7 +78,10 @@ function shuffle(arr) {
 // = INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) 
 const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };   // how long cards stay face up (edit freely)
 // The 3-2-1-GO countdown (pictures + audio) lives in ../../SFX/321GO!.js
-const bannerEl = document.getElementById("banner") || document.createElement("div");   
+const bannerEls = [
+  document.getElementById("banner"),
+  document.getElementById("banner-right")
+].filter(Boolean);
 
 
 function loadCountdown(cb) {
@@ -100,22 +103,24 @@ let introTimer = null;
 function stopIntro() {
   clearTimeout(introTimer);
   if (typeof Countdown !== "undefined") Countdown.stop();
-  bannerEl.hidden = true;
+  bannerEls.forEach((banner) => { banner.hidden = true; });
 }
 
 function runIntro(myRun, isRestart) {
   const cards = [...board.children];
   locked = true;
   loadCountdown(() => {});   // get the countdown ready while the cards are shown
-  bannerEl.textContent = "Memorize!";
-  bannerEl.hidden = false;
+  bannerEls.forEach((banner) => {
+    banner.textContent = "Memorize!";
+    banner.hidden = false;
+  });
   // 1) reveal every card
   requestAnimationFrame(() => cards.forEach((c) => c.classList.add("flipped")));
   introTimer = setTimeout(() => {
     if (myRun !== runId) return;
     // 2) flip them back to the card back
     cards.forEach((c) => c.classList.remove("flipped"));
-    bannerEl.hidden = true;
+    bannerEls.forEach((banner) => { banner.hidden = true; });
     // 3) wait for the flip to finish, then 3-2-1-GO with sound
     introTimer = setTimeout(() => {
       if (myRun !== runId) return;
