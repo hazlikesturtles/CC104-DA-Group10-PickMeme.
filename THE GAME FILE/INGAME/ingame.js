@@ -31,7 +31,7 @@ const MEMES = [
     '<img src="../../Assets/Umiral%20siguro%20ang%20kademonyohanng%20aking%20kamay,%20gumalaw.png" alt="Umiral ang kamay">'
 ];
 
-// CHANGED: Added the number of pairs per difficulty
+
 const DIFFICULTIES = {
     easy: { pairs: 9, time: 90 },
     normal: { pairs: 12, time: 60 },
@@ -43,8 +43,7 @@ const diff = DIFFICULTIES[params.get("d")] ? params.get("d") : "normal";
 
 
 const settings = DIFFICULTIES[diff];
-// Pick a random set of memes each round (so all 28 show up over time)
-let gameMemes = [];   // indexes into MEMES / MEME_SOUNDS
+let gameMemes = [];  
 
 const total = settings.time;
 
@@ -65,7 +64,7 @@ let ended = false;
 let tick = null;
 let currentMemeSound = null;  //Store the currently playing meme sound.
 
-// Fisher-Yates shuffle (unbiased, in place)
+// Fisher-Yates shuffle
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -77,7 +76,6 @@ function shuffle(arr) {
 
 // = INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) 
 const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };   // how long cards stay face up (edit freely)
-// The 3-2-1-GO countdown (pictures + audio) lives in ../../SFX/321GO!.js
 const bannerEls = [
   document.getElementById("banner"),
   document.getElementById("banner-right")
@@ -97,7 +95,7 @@ function loadCountdown(cb) {
   })(0);
 }
 
-let runId = 0;        // changes on every (re)start so an old intro can't continue
+let runId = 0;       
 let introTimer = null;
 
 function stopIntro() {
@@ -109,7 +107,7 @@ function stopIntro() {
 function runIntro(myRun, isRestart) {
   const cards = [...board.children];
   locked = true;
-  loadCountdown(() => {});   // get the countdown ready while the cards are shown
+  loadCountdown(() => {});   
   bannerEls.forEach((banner) => {
     banner.textContent = "Memorize!";
     banner.hidden = false;
@@ -127,13 +125,13 @@ function runIntro(myRun, isRestart) {
       loadCountdown((ok) => {
         if (myRun !== runId) return;
         if (ok) Countdown.start(() => { if (myRun === runId) beginPlay(); }, { noPrompt: !!isRestart });
-        else beginPlay();   // 321GO!.js missing -> just start the game
+        else beginPlay();   
       });
     }, 600);
   }, REVEAL_SECONDS[diff] * 1000);
 }
 
-// The real game starts here: cards become clickable and the timer runs
+
 function beginPlay() {
   locked = false;
   if (typeof GameModeMusic !== "undefined") GameModeMusic.start(diff);   // easy / normal / hard music
@@ -141,24 +139,23 @@ function beginPlay() {
     if (ended) return;
     remaining--;
     updateHud();
-    if (remaining <= 0) finish("lose");   // timer runs out
+    if (remaining <= 0) finish("lose");  
   }, 1000);
 }
 
 // Build a fresh, reshuffled, face-down board and reset everything
 function startGame(isRestart) {
   clearInterval(tick);
-  if (typeof GameModeMusic !== "undefined") GameModeMusic.stop();   // restart -> music starts again after the countdown
+  if (typeof GameModeMusic !== "undefined") GameModeMusic.stop();  
   stopIntro();
   const myRun = ++runId;
   first = null; locked = false; found = 0; attempts = 0; remaining = total; ended = false;
   board.innerHTML = "";
 
-  // CHANGED: Generate cards based on selected difficulty
+ 
 gameMemes = shuffle([...MEMES.keys()]).slice(0, settings.pairs);
 const deck = shuffle([...gameMemes, ...gameMemes]);
 
-// NEW: Set the correct board layout
 board.className = diff;
   deck.forEach((idx) => {
     const card = document.createElement("button");
@@ -187,7 +184,7 @@ function pick(card) {
   attempts++;
 
   if (first.dataset.meme === second.dataset.meme) {
-    // Pair found: cards stay revealed
+    // cards stay revealed
     [first, second].forEach((c) => { c.classList.remove("flipped"); c.classList.add("matched"); });
     found++;
 
@@ -210,10 +207,9 @@ function pick(card) {
       }
     } catch (e) { console.warn("Meme sound error:", e); }
 
-   // CHANGED: Check pairs based on selected difficulty
+   
 if (found === gameMemes.length) finish("win");
   } else {
-    // No match: hide both after a short delay
     updateHud();
     const a = first, b = second, r = runId;
     setTimeout(() => {
@@ -226,7 +222,6 @@ if (found === gameMemes.length) finish("win");
 
 function updateHud() {
   timeEl.textContent = remaining + "s";
-  // CHANGED: Display the correct number of matching pairs
 pairsEl.textContent = `${found} / ${gameMemes.length} pairs`;
   triesEl.textContent = `${attempts} tries`;
   fill.style.width = (remaining / total) * 100 + "%";
@@ -245,7 +240,7 @@ function finish(result) {
 
 document.getElementById("restart").addEventListener("click", () => {
   startGame(true);
-  if (typeof Countdown !== "undefined") Countdown.unlock();   // click = permission to play the countdown sound
+  if (typeof Countdown !== "undefined") Countdown.unlock(); 
 });
 startGame();
 
