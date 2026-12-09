@@ -42,23 +42,23 @@ Each round picks a random set of memes from a pool of 28.
 
 | Loading screen | Start button |
 |---|---|
-| ![Loading screen](Screenshots/01-loading-screen.png) | ![Start button](Screenshots/02-start-button.png) |
+| ![Loading screen](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/loading%20screen.png) | ![Start button](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Start%20button.png) |
 
 | Title screen | Difficulty selection |
 |---|---|
-| ![Title screen](Screenshots/03-title.png) | ![Difficulty selection](Screenshots/04-difficulty.png) |
+| ![Title screen](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/title%20screen.png) | ![Difficulty selection](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Difficulty%20Selection.png) |
 
 | Memorize phase | 3-2-1-GO countdown |
 |---|---|
-| ![Memorize phase](Screenshots/05-memorize.png) | ![Countdown](Screenshots/06-countdown.png) |
+| ![Memorize phase](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Memorize%20phase.png) | ![Countdown](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Countdown%20phase.png) |
 
 | Playing (one pair found) | Win screen |
 |---|---|
-| ![Playing](Screenshots/07-playing.png) | ![Win screen](Screenshots/08-win.png) |
+| ![Playing](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Playing.png) | ![Win screen](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Win%20screen.png) |
 
 | Lose screen |
 |---|
-| ![Lose screen](Screenshots/09-lose.png) |
+| ![Lose screen](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Lose%20screen.png) |
 
 ## Data Structures
 
