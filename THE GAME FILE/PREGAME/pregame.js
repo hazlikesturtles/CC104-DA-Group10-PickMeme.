@@ -5,8 +5,6 @@ function show(id) {
   screens.forEach((s) => ($(s).hidden = s !== id));
 }
 
-// Loading screen: spinning wheel -> Start button -> music + title screen
-// Play Again from the post-game screen lands straight on difficulty selection (after Start)
 const afterStart = new URLSearchParams(location.search).get("step") === "difficulty"
   ? "screen-difficulty" : "screen-start";
 
@@ -31,7 +29,7 @@ Promise.all([preloadFrames, PregameMusic.ready(), minimumWait]).then(() => {
   $("btn-start").focus();
 });
 
-// The Start click is the user gesture that lets the browser play the music
+// need to click the start button para mag play music since u need to interact sa website for music to play, just a loading feature trick para mag interact ang user sa game
 $("btn-start").addEventListener("click", () => {
   PregameMusic.start();
   show(afterStart);
