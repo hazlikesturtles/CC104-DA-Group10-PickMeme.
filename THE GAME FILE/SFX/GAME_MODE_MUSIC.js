@@ -1,5 +1,4 @@
-// GAME_MODE_MUSIC.js - background music per difficulty (easy / normal / hard).
-// Loaded by INGAME/ingame.html. API: GameModeMusic.start(diff) / GameModeMusic.stop()
+
 const GameModeMusic = (() => {
   const BGM_BASE = "../../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/bgmusic/";
   const MODE_FILES = { easy: "easymode.mp3", normal: "normamode.mp3", hard: "hardmode.mp3" };
@@ -9,7 +8,6 @@ const GameModeMusic = (() => {
   function tryPlay() {
     if (!wanted || !bgm) return;
     bgm.play().catch(() => {
-      // Blocked by the browser -> retry on the next click/key (e.g. the first card flip)
       const resume = () => {
         document.removeEventListener("pointerdown", resume, true);
         document.removeEventListener("keydown", resume, true);
