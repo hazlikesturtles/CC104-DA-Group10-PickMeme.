@@ -55,14 +55,14 @@ const fill = document.getElementById("bar-fill");
 document.getElementById("level").textContent = diff[0].toUpperCase() + diff.slice(1);
 
 // Game state
-let first = null;      // first selected card
-let locked = false;    // blocks a third card while two are being compared
-let found = 0;         // matched pairs
-let attempts = 0;      // each pair of revealed cards = 1 attempt
+let first = null;      
+let locked = false;    
+let found = 0;        
+let attempts = 0;      
 let remaining = total;
 let ended = false;
 let tick = null;
-let currentMemeSound = null;  //Store the currently playing meme sound.
+let currentMemeSound = null; 
 
 // Fisher-Yates shuffle
 function shuffle(arr) {
@@ -73,14 +73,11 @@ function shuffle(arr) {
   return arr;
 }
 
-
-// = INTRO: reveal cards -> flip back -> 3, 2, 1, GO! (synced with audio) 
-const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };   // how long cards stay face up (edit freely)
+const REVEAL_SECONDS = { easy: 5, normal: 4, hard: 3 };  
 const bannerEls = [
   document.getElementById("banner"),
   document.getElementById("banner-right")
 ].filter(Boolean);
-
 
 function loadCountdown(cb) {
   if (typeof Countdown !== "undefined") return cb(true);
@@ -112,14 +109,12 @@ function runIntro(myRun, isRestart) {
     banner.textContent = "Memorize!";
     banner.hidden = false;
   });
-  // 1) reveal every card
+
   requestAnimationFrame(() => cards.forEach((c) => c.classList.add("flipped")));
   introTimer = setTimeout(() => {
     if (myRun !== runId) return;
-    // 2) flip them back to the card back
     cards.forEach((c) => c.classList.remove("flipped"));
     bannerEls.forEach((banner) => { banner.hidden = true; });
-    // 3) wait for the flip to finish, then 3-2-1-GO with sound
     introTimer = setTimeout(() => {
       if (myRun !== runId) return;
       loadCountdown((ok) => {
@@ -130,7 +125,6 @@ function runIntro(myRun, isRestart) {
     }, 600);
   }, REVEAL_SECONDS[diff] * 1000);
 }
-
 
 function beginPlay() {
   locked = false;
@@ -143,7 +137,6 @@ function beginPlay() {
   }, 1000);
 }
 
-// Build a fresh, reshuffled, face-down board and reset everything
 function startGame(isRestart) {
   clearInterval(tick);
   if (typeof GameModeMusic !== "undefined") GameModeMusic.stop();  
@@ -152,7 +145,6 @@ function startGame(isRestart) {
   first = null; locked = false; found = 0; attempts = 0; remaining = total; ended = false;
   board.innerHTML = "";
 
- 
 gameMemes = shuffle([...MEMES.keys()]).slice(0, settings.pairs);
 const deck = shuffle([...gameMemes, ...gameMemes]);
 
@@ -168,12 +160,11 @@ board.className = diff;
   });
 
   updateHud();
-  runIntro(myRun, isRestart === true);   // reveal -> flip back -> 3,2,1,GO -> beginPlay()
+  runIntro(myRun, isRestart === true);   
 }
 
-// Player selects a card / second card
+
 function pick(card) {
-  // Block: third card, same card twice, already matched card
   if (locked || ended || card === first || card.classList.contains("matched")) return;
   card.classList.add("flipped");
 
@@ -184,19 +175,16 @@ function pick(card) {
   attempts++;
 
   if (first.dataset.meme === second.dataset.meme) {
-    // cards stay revealed
     [first, second].forEach((c) => { c.classList.remove("flipped"); c.classList.add("matched"); });
     found++;
 
-    // Unlock the board first so a sound problem can never freeze the game
     first = null; locked = false;
     updateHud();
 
-    // Play the sound of the matched meme (MEME_SOUNDS is in the same order as MEMES)
     try {
       const memeIndex = Number(second.dataset.meme);
       if (typeof MEME_SOUNDS !== "undefined" && MEME_SOUNDS[memeIndex]) {
-        if (currentMemeSound) {   // stop the previous meme sound
+        if (currentMemeSound) {   // stop the previous meme sound para hindi nag ooverlap
           currentMemeSound.pause();
           currentMemeSound.currentTime = 0;
         }
@@ -207,7 +195,6 @@ function pick(card) {
       }
     } catch (e) { console.warn("Meme sound error:", e); }
 
-   
 if (found === gameMemes.length) finish("win");
   } else {
     updateHud();
@@ -228,7 +215,7 @@ pairsEl.textContent = `${found} / ${gameMemes.length} pairs`;
   fill.classList.toggle("low", remaining <= 10);
 }
 
-// Go to Post-Game
+// Go to Post-Game pag natapos na ingame
 function finish(result) {
   ended = true;
   clearInterval(tick);
