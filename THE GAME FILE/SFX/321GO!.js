@@ -1,23 +1,20 @@
 const Countdown = (() => {
-  // ---- audio: file name(s) and folders to look in ----
   const AUDIO_NAMES = ["321_GO!.mp3", "321GO!.mp3", "321_GO.mp3", "321GO.mp3"];
   const AUDIO_DIRS = [
     "../../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/", "../SFX/SOUND%20EFFECTS%20AND%20MG%20MUSICS/",
     "../../SFX/", "../SFX/", "../../", "../", "", "../../Assets/", "../Assets/"
   ];
-  // ---- pictures ----
+ 
   const IMAGE_DIRS = ["../../Assets/", "../Assets/", "Assets/", "../../../Assets/", ""];
 
-  // When each call is heard in the audio file (seconds): "3", "2", "1", "GO!"
   const CUES = [
     { t: 0.50, file: "number_3_transparent.png", text: "3" },
     { t: 1.55, file: "number_2_transparent.png", text: "2" },
     { t: 2.45, file: "number_1_transparent.png", text: "1" },
     { t: 3.45, file: "GO__transparent.png",      text: "GO!" }
   ];
-  const END = 4.55;   // seconds into the audio when the voice is done -> onDone()
+  const END = 4.55;  // seconds para ma cut yung meme audio
 
-  //  overlay (uses the HTML's #countdown / #cd-img if present, otherwise builds its own) ----
   let overlay = document.getElementById("countdown");
   let img = document.getElementById("cd-img");
   if (!overlay || !img) {
@@ -30,7 +27,7 @@ const Countdown = (() => {
     overlay.appendChild(img);
     document.body.appendChild(overlay);
   }
-  const txt = document.createElement("div");   // used for "Click to start" and as a fallback if a picture is missing
+  const txt = document.createElement("div"); 
   txt.style.cssText = "display:none;font-family:'Permanent Marker','Impact',cursive;font-size:min(30vh,200px);color:#111;text-align:center;line-height:1";
   overlay.appendChild(txt);
 
@@ -68,12 +65,12 @@ const Countdown = (() => {
   const assets = Promise.all([findAudio(), Promise.all(CUES.map((c) => findImage(c.file)))]);
 
   let raf = null;
-  let token = 0;   // changes on start/stop so an old countdown can't continue
+  let token = 0;   
   let waitingClick = null;
 
   function popIn(el) {
     el.classList.remove("pop");
-    void el.offsetWidth;          // restart the pop animation
+    void el.offsetWidth;         
     el.classList.add("pop");
   }
 
@@ -84,7 +81,7 @@ const Countdown = (() => {
       img.style.display = "";
       img.src = urls[i]; img.alt = CUES[i].text;
       popIn(img);
-    } else {                      // picture missing -> big text instead
+    } else {                      
       img.style.display = "none";
       txt.style.display = "block"; txt.textContent = CUES[i].text;
       popIn(txt);
@@ -101,7 +98,6 @@ const Countdown = (() => {
     txt.style.display = "none";
   }
 
-  // Shows each picture exactly when the voice says it (uses the audio's own clock)
   function run(myToken, aud, urls, onDone, useAudio) {
     let shown = -1;
     const t0 = performance.now();
@@ -115,7 +111,6 @@ const Countdown = (() => {
     })();
   }
 
-  // opts.noPrompt = true (used after the Restart button): never show "Click to start!"
   function start(onDone, opts) {
     const noPrompt = !!(opts && opts.noPrompt);
     stop();
@@ -129,13 +124,12 @@ const Countdown = (() => {
       }).catch(() => {
         if (myToken !== token) return;
         if (noPrompt) {
-          // Restart: no prompt. Try the sound once more, otherwise run silently.
           aud.currentTime = 0;
           aud.play().then(() => { if (myToken === token) run(myToken, aud, urls, onDone, true); })
                     .catch(() => { if (myToken === token) run(myToken, null, urls, onDone, false); });
           return;
         }
-        // First load: the browser blocks sound until you click the page once -> ask for a click, then play
+    
         overlay.hidden = false; overlay.style.pointerEvents = "auto";
         img.style.display = "none"; txt.style.display = "block";
         txt.style.fontSize = "min(9vh,64px)"; txt.textContent = "Click to start!";
@@ -155,7 +149,7 @@ const Countdown = (() => {
     });
   }
 
-  // Call inside a click handler (e.g. Restart) so the browser allows the countdown sound later
+
   function unlock() {
     assets.then(([a]) => {
       if (!a) return;
