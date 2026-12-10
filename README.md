@@ -52,7 +52,7 @@ Each round picks a random set of memes from a pool of 28.
 |---|---|
 | ![Memorize phase](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Memorize%20phase.png) | ![Countdown](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Countdown%20phase.png) |
 
-| Playing (one pair found) | Win screen |
+| Playing (two pair found) | Win screen |
 |---|---|
 | ![Playing](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Playing.png) | ![Win screen](https://github.com/hazlikesturtles/CC104-DA-Group10-PickMeme./blob/main/Documentation%20pictures/Win%20screen.png) |
 
